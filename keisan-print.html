@@ -1068,16 +1068,24 @@ button, .grade-pill, .radio-seg label, .check-inline, .cond-head { touch-action:
   .sheets-container.view-prob-only .print-sheet.is-answer { display: none !important; }
   .sheets-container.view-ans-only .print-sheet.is-problem { display: none !important; }
 
+  /* 改ページは「2枚目以降の前」に入れる。最後のページのあとに改ページが残らないので白紙が出ない */
   .print-sheet {
     box-shadow: none !important;
     margin: 0 !important;
-    page-break-after: always;
-    break-after: page;
-  }
-  .print-sheet:last-child {
     page-break-after: auto;
     break-after: auto;
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
+  .print-sheet + .print-sheet {
+    page-break-before: always;
+    break-before: page;
+  }
+  /* 用紙ぴったりの高さだと、ブラウザによっては端数がはみ出して白紙が1枚増えるため、1mmだけ低くする */
+  .print-sheet.paper-A4.orient-portrait  { height: 296mm; }
+  .print-sheet.paper-A4.orient-landscape { height: 209mm; }
+  .print-sheet.paper-B5.orient-portrait  { height: 256mm; }
+  .print-sheet.paper-B5.orient-landscape { height: 181mm; }
 }
 </style>
 </head>
@@ -5941,7 +5949,13 @@ const App = (() => {
       banner.textContent = "";
     }
 
-    const pages = getOrderedPages(currentResult.sheets);
+    // 表示・印刷対象で選んだページだけを作る（隠したページが残ると、最後の改ページで白紙が出るため）
+    let pages = getOrderedPages(currentResult.sheets);
+    if (state.viewFilter === "prob") {
+      pages = pages.filter(p => !p.isAnswer);
+    } else if (state.viewFilter === "ans") {
+      pages = pages.filter(p => p.isAnswer);
+    }
     for (const pg of pages) {
       container.appendChild(renderSingleSheetDom(pg.sheet, currentResult.sheets.length, pg.isAnswer, unit));
     }
